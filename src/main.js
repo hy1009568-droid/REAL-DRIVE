@@ -13,6 +13,7 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.05;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
 app.prepend(renderer.domElement);
 
 scene.add(new THREE.HemisphereLight(0xd9efff,0x52614c,2.0));
@@ -37,16 +38,22 @@ for(let gx=-5;gx<=5;gx++)for(let gz=-5;gz<=5;gz++){
   for(let yy=5;yy<h-2;yy+=5){for(let xx=-w/2+2;xx<w/2-1;xx+=3.5){const win=new THREE.Mesh(new THREE.BoxGeometry(.9,1.4,.08),windowMat);win.position.set(b.position.x+xx,yy,b.position.z+d/2+.05);scene.add(win)}}
  }
 }
-const trunkMat=mat(0x584333),leafMat=mat(0x315b43);
-for(let i=0;i<170;i++){const x=(Math.random()-.5)*780,z=(Math.random()-.5)*780;if(Math.abs(x%90)<17||Math.abs(z%90)<17)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,2.8,7),trunkMat);trunk.position.set(x,1.3,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8+Math.random()*1.2,1),leafMat);crown.position.set(x,3.7,z);crown.castShadow=true;scene.add(crown)}
+const trunkMat=mat(0x584333),leafMat=new THREE.MeshStandardMaterial({color:0x315b43,roughness:.88});
+const trunkGeo=new THREE.CylinderGeometry(.22,.35,2.8,10),crownGeo=new THREE.IcosahedronGeometry(2.2,2);
+const trunkInstances=new THREE.InstancedMesh(trunkGeo,trunkMat,170),leafInstances=new THREE.InstancedMesh(crownGeo,leafMat,170);
+const treeDummy=new THREE.Object3D();let treeCount=0;
+for(let i=0;i<170;i++){const x=(Math.random()-.5)*780,z=(Math.random()-.5)*780;if(Math.abs(x%90)<17||Math.abs(z%90)<17)continue;
+treeDummy.position.set(x,1.3,z);treeDummy.updateMatrix();trunkInstances.setMatrixAt(treeCount,treeDummy.matrix);
+treeDummy.position.set(x,3.7,z);treeDummy.scale.setScalar(.8+Math.random()*.5);treeDummy.rotation.y=Math.random()*6.28;treeDummy.updateMatrix();leafInstances.setMatrixAt(treeCount,treeDummy.matrix);treeCount++}
+trunkInstances.count=leafInstances.count=treeCount;trunkInstances.castShadow=true;leafInstances.castShadow=true;scene.add(trunkInstances,leafInstances);
 // Vehicle model
 const car=new THREE.Group();scene.add(car);
-const bodyMat=new THREE.MeshStandardMaterial({color:0x147db3,metalness:.72,roughness:.25});
+const bodyMat=new THREE.MeshPhysicalMaterial({color:0x147db3,metalness:.82,roughness:.22,clearcoat:1,clearcoatRoughness:.12});
 const glassMat=new THREE.MeshStandardMaterial({color:0x152b3c,metalness:.35,roughness:.16});
 const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.62,4.45),bodyMat);body.position.y=.83;body.castShadow=true;car.add(body);
 const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.72,2.15),glassMat);cabin.position.set(0,1.48,-.25);cabin.castShadow=true;car.add(cabin);
 const hood=new THREE.Mesh(new THREE.BoxGeometry(1.95,.16,1.15),bodyMat);hood.position.set(0,1.13,1.43);car.add(hood);
-const wheelGeo=new THREE.CylinderGeometry(.43,.43,.28,20);const wheelMat=mat(0x111519,.8);const wheels=[];
+const wheelGeo=new THREE.CylinderGeometry(.43,.43,.28,32);const wheelMat=mat(0x111519,.8);const wheels=[];
 for(const x of [-1.08,1.08])for(const z of [-1.42,1.42]){const wh=new THREE.Mesh(wheelGeo,wheelMat);wh.rotation.z=Math.PI/2;wh.position.set(x,.48,z);wh.castShadow=true;car.add(wh);wheels.push(wh)}
 const headMat=new THREE.MeshStandardMaterial({color:0xfff2d3,emissive:0xffd28a,emissiveIntensity:1.3});
 for(const x of [-.72,.72]){const l=new THREE.Mesh(new THREE.BoxGeometry(.42,.17,.08),headMat);l.position.set(x,.91,2.24);car.add(l)}
