@@ -3,8 +3,8 @@ import './style.css';
 
 const app=document.querySelector('#app');
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bb9ca);
-scene.fog=new THREE.Fog(0x9bb9ca,90,360);
+scene.background=new THREE.Color(0x101d2d);
+scene.fog=new THREE.Fog(0x172c39,110,430);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
@@ -16,12 +16,11 @@ renderer.toneMappingExposure=1.05;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 app.prepend(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xd9efff,0x52614c,2.0));
-const sun=new THREE.DirectionalLight(0xffedcf,3.1);sun.position.set(-70,110,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-110;sun.shadow.camera.right=110;sun.shadow.camera.top=110;sun.shadow.camera.bottom=-110;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0x9db9d2,0x17211f,.85));
+const sun=new THREE.DirectionalLight(0xffbd82,1.35);sun.position.set(-70,110,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-110;sun.shadow.camera.right=110;sun.shadow.camera.top=110;sun.shadow.camera.bottom=-110;scene.add(sun);
 
 const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 // COASTAL MONSOON BOULEVARD — real-world metre scale
-const mat=(color,roughness=.8,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
 const groundMat=mat(0x333c3b,.98), roadMat=mat(0x171d22,.96), curbMat=mat(0x9a9b94,.9), tileMat=mat(0x686c6b,.86);
 const plaster=[0xaaa49a,0xc0b9a9,0x8e9999,0xb4a18d,0x777f82,0xc9c1b4].map(c=>mat(c,.9));
 const glassMat=new THREE.MeshPhysicalMaterial({color:0x102d3c,roughness:.17,metalness:.32,clearcoat:.8});
@@ -202,6 +201,15 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const forward=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading));
  const desired=car.position.clone().add(new THREE.Vector3(-forward.x*10,5.5,-forward.z*10));camera.position.lerp(desired,.09);camera.lookAt(car.position.x,1.1,car.position.z);
  speedEl.textContent=String(Math.round(speed*3.6)).padStart(3,'0');
+ // animated sea swell and rain field
+ const wp=waterGeo.attributes.position;
+ for(let i=0;i<wp.count;i++){const x=waterBase[i*3],z=waterBase[i*3+2];wp.array[i*3+1]=waterBase[i*3+1]+Math.sin(z*.045+clock.elapsedTime*1.35)*.12+Math.cos(x*.07+clock.elapsedTime)*.055}
+ wp.needsUpdate=true;waterGeo.computeVertexNormals();
+ const rp=rainGeo.attributes.position;
+ for(let i=0;i<rainCount;i++){rp.array[i*3+1]-=dt*24;if(rp.array[i*3+1]<0){rp.array[i*3+1]=45;rp.array[i*3]=car.position.x+(Math.random()-.5)*100;rp.array[i*3+2]=car.position.z+(Math.random()-.5)*120}}
+ rp.needsUpdate=true;rain.position.set(car.position.x,0,car.position.z);
+ for(const t of trafficMeshes){t.g.position.z+=t.speed*dt;if(t.g.position.z>car.position.z+90)t.g.position.z=car.position.z-520}
+ for(const p of people){p.phase+=dt*1.4;p.g.position.z+=Math.sin(p.phase)*dt*.16}
  renderer.render(scene,camera);
 }
 camera.position.set(0,6,-11);camera.lookAt(0,1,0);animate();
